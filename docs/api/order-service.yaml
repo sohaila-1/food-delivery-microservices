@@ -1,0 +1,129 @@
+openapi: 3.0.3
+info:
+  title: Order Service API
+  description: Gestion du panier, de la commande et de l'orchestration SAGA du passage de commande.
+  version: "1.0"
+servers:
+  - url: /v1
+paths:
+  /orders:
+    post:
+      summary: Créer une commande (déclenche la SAGA)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrderRequest'
+      responses:
+        '201':
+          description: Commande créée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          description: Requête invalide (panier vide, données manquantes)
+    get:
+      summary: Lister les commandes (filtrable par client)
+      parameters:
+        - name: customerId
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Liste des commandes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+  /orders/{orderId}:
+    get:
+      summary: Consulter une commande et son état
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Détail de la commande
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '404':
+          description: Commande introuvable
+  /orders/{orderId}/cancel:
+    post:
+      summary: Annuler une commande (déclenche compensation si déjà payée)
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Commande annulée
+        '409':
+          description: Commande non annulable dans son état actuel
+
+components:
+  schemas:
+    CreateOrderRequest:
+      type: object
+      required: [customerId, restaurantId, items, deliveryAddress]
+      properties:
+        customerId:
+          type: string
+        restaurantId:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+        deliveryAddress:
+          type: string
+    OrderItem:
+      type: object
+      required: [menuItemId, quantity]
+      properties:
+        menuItemId:
+          type: string
+        quantity:
+          type: integer
+          minimum: 1
+        options:
+          type: array
+          items:
+            type: string
+    Order:
+      type: object
+      properties:
+        id:
+          type: string
+        customerId:
+          type: string
+        restaurantId:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+        totalPrice:
+          type: number
+          format: float
+        status:
+          type: string
+          enum: [RECUE, EN_ATTENTE_PAIEMENT, PAYEE, EN_PREPARATION, EN_LIVRAISON, LIVREE, ANNULEE]
+        sagaState:
+          type: string
+          description: Étape courante de la SAGA (ex: AWAITING_PAYMENT, AWAITING_RESTAURANT_ACCEPTANCE, AWAITING_DELIVERY_ASSIGNMENT, DONE, COMPENSATING)
+        createdAt:
+          type: string
+          format: date-time

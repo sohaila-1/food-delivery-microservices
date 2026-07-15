@@ -1,0 +1,49 @@
+%% Diagramme de conteneurs (niveau 2 - C4)
+graph TB
+    subgraph Clients
+        WebApp["Web/Mobile App"]
+    end
+
+    Gateway["API Gateway (Express)"]
+
+    subgraph Services
+        Order["order-service\n(SAGA orchestrator)"]
+        Payment["payment-service"]
+        Restaurant["restaurant-service"]
+        Delivery["delivery-service"]
+        Notification["notification-service"]
+        Review["review-service"]
+        Customer["customer-service"]
+    end
+
+    Broker[["RabbitMQ (topic exchange)"]]
+
+    OrderDB[("Order DB (mock)")]
+    PaymentDB[("Payment DB (mock)")]
+    RestaurantDB[("Restaurant DB (mock)")]
+    DeliveryDB[("Delivery DB (mock)")]
+    CustomerDB[("Customer DB (mock)")]
+    ReviewDB[("Review DB (mock)")]
+
+    WebApp -->|REST| Gateway
+    Gateway -->|REST| Order
+    Gateway -->|REST| Payment
+    Gateway -->|REST| Restaurant
+    Gateway -->|REST| Delivery
+    Gateway -->|REST| Customer
+    Gateway -->|REST| Review
+
+    Order -->|"REST (circuit breaker)"| Payment
+    Order --> OrderDB
+    Payment --> PaymentDB
+    Restaurant --> RestaurantDB
+    Delivery --> DeliveryDB
+    Customer --> CustomerDB
+    Review --> ReviewDB
+
+    Order -.->|"publish order.*"| Broker
+    Restaurant -.->|"publish/consume order.*"| Broker
+    Delivery -.->|"publish/consume order.*/delivery.*"| Broker
+    Notification -.->|"consume *"| Broker
+    Customer -.->|"consume order.*"| Broker
+    Review -.->|"consume delivery.completed"| Broker

@@ -1,0 +1,92 @@
+openapi: 3.0.3
+info:
+  title: Payment Service API
+  description: Paiement mocké et remboursements. Appelé par order-service derrière un circuit breaker.
+  version: "1.0"
+servers:
+  - url: /v1
+paths:
+  /payments:
+    post:
+      summary: Débiter le client pour une commande (mocké)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChargeRequest'
+      responses:
+        '201':
+          description: Paiement effectué
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '402':
+          description: Paiement refusé (mocké aléatoirement pour la démo du circuit breaker)
+        '503':
+          description: Service indisponible / circuit ouvert
+  /payments/{paymentId}/refund:
+    post:
+      summary: Rembourser (partiel ou total) un paiement
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount:
+                  type: number
+                  format: float
+                  description: Si omis, remboursement total
+      responses:
+        '200':
+          description: Remboursement effectué
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '404':
+          description: Paiement introuvable
+
+components:
+  schemas:
+    ChargeRequest:
+      type: object
+      required: [orderId, amount]
+      properties:
+        orderId:
+          type: string
+        amount:
+          type: number
+          format: float
+    Payment:
+      type: object
+      properties:
+        id:
+          type: string
+        orderId:
+          type: string
+        amount:
+          type: number
+          format: float
+        status:
+          type: string
+          enum: [COMPLETED, FAILED, REFUNDED, PARTIALLY_REFUNDED]
+        refunds:
+          type: array
+          items:
+            type: object
+            properties:
+              amount:
+                type: number
+                format: float
+              date:
+                type: string
+                format: date-time

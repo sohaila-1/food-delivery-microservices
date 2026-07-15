@@ -1,0 +1,26 @@
+%% Séquence Circuit Breaker sur l'appel order-service -> payment-service
+sequenceDiagram
+    participant O as order-service
+    participant CB as Circuit Breaker
+    participant P as payment-service
+
+    Note over CB: État initial: CLOSED
+
+    O->>CB: charge(orderId, amount)
+    CB->>P: POST /payments (timeout 2s)
+    P--x CB: timeout / erreur
+    CB->>P: retry #1
+    P--x CB: timeout / erreur
+    CB-->>O: échec remonté
+    Note over CB: Échecs consécutifs >= seuil -> OPEN
+
+    O->>CB: charge(orderId2, amount2)
+    Note over CB: État: OPEN -> rejet immédiat (fallback)
+    CB-->>O: fallback: EN_ATTENTE_PAIEMENT
+
+    Note over CB: Après cooldown -> HALF_OPEN
+    O->>CB: charge(orderId3, amount3)
+    CB->>P: POST /payments (test)
+    P-->>CB: 200 OK
+    Note over CB: Succès -> CLOSED
+    CB-->>O: payment.completed

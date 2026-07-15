@@ -1,0 +1,48 @@
+%% Séquence SAGA orchestrée - passage de commande
+sequenceDiagram
+    actor C as Client
+    participant GW as API Gateway
+    participant O as order-service
+    participant P as payment-service
+    participant R as restaurant-service
+    participant D as delivery-service
+    participant B as RabbitMQ
+
+    C->>GW: POST /v1/orders
+    GW->>O: POST /orders
+    O->>O: créer Order (statut=REÇUE)
+    O->>B: publish order.created
+
+    O->>P: POST /payments (circuit breaker)
+    alt Paiement OK
+        P-->>O: 200 payment.completed
+        O->>O: statut=PAYÉE
+        O->>B: publish order.paid
+        B-->>R: consume order.paid
+
+        alt Restaurant accepte
+            R->>B: publish order.accepted
+            B-->>O: consume order.accepted
+            O->>O: statut=EN_PRÉPARATION
+            R->>B: publish order.ready_for_delivery
+            B-->>D: consume order.ready_for_delivery
+            D->>D: assigner livreur disponible
+            D->>B: publish delivery.assigned
+            B-->>O: consume delivery.assigned
+            O->>O: statut=EN_LIVRAISON
+            D->>B: publish delivery.completed
+            B-->>O: consume delivery.completed
+            O->>O: statut=LIVRÉE
+        else Restaurant refuse
+            R->>B: publish order.rejected
+            B-->>O: consume order.rejected
+            O->>P: POST /payments/{id}/refund (compensation)
+            O->>O: statut=ANNULÉE
+        end
+    else Paiement échoue
+        P-->>O: 402/circuit ouvert
+        O->>O: statut=ANNULÉE (ou EN_ATTENTE_PAIEMENT si fallback)
+    end
+
+    O-->>GW: 201 Order créée
+    GW-->>C: 201 Order créée

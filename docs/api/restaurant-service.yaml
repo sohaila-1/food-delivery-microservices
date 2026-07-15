@@ -1,0 +1,128 @@
+openapi: 3.0.3
+info:
+  title: Restaurant Service API
+  description: Profils restaurants, menus, horaires, acceptation des commandes et recherche.
+  version: "1.0"
+servers:
+  - url: /v1
+paths:
+  /restaurants:
+    get:
+      summary: Rechercher des restaurants (localisation, type de cuisine)
+      parameters:
+        - name: location
+          in: query
+          schema:
+            type: string
+        - name: cuisineType
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Liste des restaurants correspondants
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Restaurant'
+    post:
+      summary: Inscrire un nouveau restaurant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Restaurant'
+      responses:
+        '201':
+          description: Restaurant créé
+  /restaurants/{restaurantId}/menu:
+    get:
+      summary: Consulter le menu détaillé d'un restaurant
+      parameters:
+        - name: restaurantId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Menu du restaurant
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MenuItem'
+  /restaurants/{restaurantId}/orders/{orderId}/accept:
+    post:
+      summary: Accepter une commande reçue
+      parameters:
+        - name: restaurantId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Commande acceptée (publie order.accepted)
+  /restaurants/{restaurantId}/orders/{orderId}/reject:
+    post:
+      summary: Refuser une commande reçue
+      parameters:
+        - name: restaurantId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Commande refusée (publie order.rejected)
+
+components:
+  schemas:
+    Restaurant:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        cuisineType:
+          type: string
+        location:
+          type: string
+        openingHours:
+          type: array
+          items:
+            type: string
+    MenuItem:
+      type: object
+      properties:
+        id:
+          type: string
+        restaurantId:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        price:
+          type: number
+          format: float
+        options:
+          type: array
+          items:
+            type: string

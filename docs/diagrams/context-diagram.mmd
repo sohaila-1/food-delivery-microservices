@@ -1,0 +1,17 @@
+%% Diagramme de contexte système (niveau 1 - C4)
+graph TB
+    Client["Client (mobile/web)"]
+    Restaurant["Restaurant (back-office)"]
+    Livreur["Livreur (app mobile)"]
+
+    Platform["Plateforme de Livraison de Repas\n(système)"]
+
+    PaymentProvider["Prestataire de paiement externe"]
+    EmailProvider["Fournisseur Email/SMS (simulé)"]
+
+    Client -->|"parcourt menus, passe commande, paie, suit livraison"| Platform
+    Restaurant -->|"gère menus, accepte/refuse commandes"| Platform
+    Livreur -->|"gère disponibilités, accepte livraisons"| Platform
+
+    Platform -->|"débit / remboursement"| PaymentProvider
+    Platform -->|"envoi notifications"| EmailProvider
