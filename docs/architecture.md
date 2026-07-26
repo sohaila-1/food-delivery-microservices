@@ -206,13 +206,21 @@ Voir [README.md](../README.md) pour la commande de lancement.
 
 ## 11. Diagrammes
 
-- [Diagramme de contexte (niveau 1)](diagrams/context-diagram.mmd)
-- [Diagramme de conteneurs (niveau 2)](diagrams/container-diagram.mmd)
-- [Séquence SAGA passage de commande](diagrams/saga-order-sequence.mmd)
-- [Séquence Circuit Breaker](diagrams/circuit-breaker-sequence.mmd)
+### Diagramme de contexte (niveau 1)
+![Diagramme de contexte](diagrams/context-diagram.png)
+Source : [context-diagram.mmd](diagrams/context-diagram.mmd)
 
-(Rendre ces fichiers `.mmd` avec [mermaid.live](https://mermaid.live) ou l'extension Mermaid de
-votre IDE pour l'export en image dans les slides.)
+### Diagramme de conteneurs (niveau 2)
+![Diagramme de conteneurs](diagrams/container-diagram.png)
+Source : [container-diagram.mmd](diagrams/container-diagram.mmd)
+
+### Séquence SAGA passage de commande
+![Séquence SAGA](diagrams/saga-order-sequence.png)
+Source : [saga-order-sequence.mmd](diagrams/saga-order-sequence.mmd)
+
+### Séquence Circuit Breaker
+![Séquence Circuit Breaker](diagrams/circuit-breaker-sequence.png)
+Source : [circuit-breaker-sequence.mmd](diagrams/circuit-breaker-sequence.mmd)
 
 ## 12. Architecture Decision Records
 
